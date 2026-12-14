@@ -91,3 +91,43 @@
 - **Decision & justification:** (A) — student: "nothing stores it. It's calculated from facts: if the stored result belongs to a different query than the current one, the search is loading."
 - **Concepts explained:** Why synchronous `setState` in an effect causes an extra render; effects are for syncing with external systems, while state set later in an async callback is fine; derived state vs stored state.
 - **TODO:** `App` must keep `query` in state (a new object only on submit) — an inline object literal would re-run the effect every render. Tests for the hook (`renderHook` + mocked api). `SearchBar` `max-lines-per-function` warning still open.
+
+## 2026-12-15 — Explain-back: query identity and the effect
+
+- **Did:** Checked understanding before wiring `App`.
+- **Options considered:** Query as an inline object literal vs held in state and replaced only on submit.
+- **Decision & justification:** Hold `query` in `App` state, new object only in `onSearch` — student on the inline literal: "it would never stop loading, and it would keep firing requests. React compares dependencies with `Object.is`, which compares objects by reference, not by contents."
+- **Concepts explained:** The render → new object → effect → response → `setSettled` → re-render loop; one reference change per submit is also what makes a same-city re-search refresh.
+- **TODO:** Student wires `App` (query state + `SearchBar` + `useWeatherSearch`) and a `WeatherCard` showing loading / error / result with °C→°F display conversion.
+
+## 2026-12-15 — Decisions: temperature formatting & weather-code descriptions
+
+- **Did:** Decided the display helpers; student asked the coach to write `App`, `WeatherCard` and the helpers — coach declined (core Feature 2/3 work) and gave signatures + build order instead. Student to implement.
+- **Options considered:** Conversion helper location (`utils/` vs next to the card) and return type (number vs formatted string; criterion: ease of testing); weather code display (raw number vs mapping to words vs later).
+- **Decision & justification:** `src/utils/` with a formatted string (e.g. `"52°F"`) — justification still owed. `describeWeatherCode(code)` as a pure lookup over the main WMO groups (0 clear, 1–3 cloudy, 45/48 fog, 51–57 drizzle, 61–67 rain, 71–77 snow, 80–82 showers, 95–99 thunderstorm); unknown codes → "Unknown conditions" — student: "so it never breaks".
+- **Concepts explained:** —
+- **TODO:** Student writes `utils/weather.ts` (`formatTemperature`, `describeWeatherCode`; decide rounding), then `WeatherCard`, then `App` (query state; units taken from `query`).
+
+## 2026-12-15 — Display helpers written
+
+- **Did:** Student wrote `src/utils/weather.ts`: `describeWeatherCode` (lookup table over WMO codes, fallback "Unknown conditions"), `celsiusToFahrenheit`, `formatTemperature(tempC, units)` rounding with `Math.round` and returning e.g. `"11°C"` / `"52°F"`. Coach saved it and trimmed one header comment at the student's request; type-check and lint clean.
+- **Options considered:** Rounding (`Math.round` vs `toFixed`); formatted string vs number (from the previous entry).
+- **Decision & justification:** `Math.round` to whole degrees — justification still owed. Formatted string — justification still owed.
+- **Concepts explained:** `Math.round(-0.4)` is `-0`, which a template string renders as `"0"` (worth a test case); keeping `celsiusToFahrenheit` separate makes the maths testable apart from formatting.
+- **TODO:** Student writes `WeatherCard`, then `App`. Unit tests for the helpers.
+
+## 2026-12-15 — WeatherCard and App wiring (Features 2 & 3 UI)
+
+- **Did:** Student wrote `WeatherCard` (switch on `status`: idle hint, loading, `role="alert"` error, success with name + `formatTemperature` + `describeWeatherCode`; narrows `data` with a null check instead of `!`) and `App` (`query` in `useState`, `SearchBar` → `setQuery({ city, units })`, `useWeatherSearch(query)`, card units from `query?.units ?? 'metric'`). Coach saved them, trimmed comments, fixed the `SearchBar` import path, and swapped `<p role="status">` for `<output>` (Oxlint `jsx-a11y/prefer-tag-over-role`). Type-check, lint, format and build pass; the starter smoke test now fails (see TODO).
+- **Options considered:** Formatted string vs number; `Math.round` vs `toFixed`; null-narrowing vs non-null assertion.
+- **Decision & justification:** Formatted string — student: "conversion, rounding and the unit symbol live in one tested function, and components only display the result." Whole degrees — student: "weather apps show whole degrees, and a decimal adds no useful information." (Resolves both owed justifications from the previous entry.)
+- **Concepts explained:** `<output>` has the implicit ARIA role `status`, so a native element replaces the explicit role (still found by `getByRole('status')`); an unresolved import makes callback parameters fall back to implicit `any`.
+- **TODO:** Starter test expects a heading matching "Weather Dashboard" but the heading is now "Weather" — student to decide: rename heading or update the test (pre-push runs tests). Manual check in `pnpm dev`.
+
+## 2026-12-15 — App heading
+
+- **Did:** Renamed the `<h1>` to "Weather Dashboard"; the starter smoke test passes again.
+- **Options considered:** Rename the heading vs update the test to match "Weather".
+- **Decision & justification:** Rename — student: "sounds better".
+- **Concepts explained:** —
+- **TODO:** Manual check in `pnpm dev`; real behaviour tests (Feature 8).
